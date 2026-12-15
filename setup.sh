@@ -54,6 +54,8 @@ sym_link(){
     ln -s "$DOTFILES/$pkg_config" "$HOME/.config/$pkg_config"
   done
   ln -s "$DOTFILES/ssh/config" "$HOME/.ssh/config"
+  mkdir -p "$HOME/.cargo"
+  ln -sf "$DOTFILES/cargo/config.toml" "$HOME/.cargo/config.toml"
   ln -s "$DOTFILES/pi" "$HOME/.pi"
   ln -s "$DOTFILES/gf2_config.ini" "$HOME/.config/gf2_config"
   rm -f "$HOME/nutter-tools/bin/irg" 2> /dev/null

@@ -74,6 +74,7 @@ function Fmt(opts)
   else
     vim.lsp.buf.format({
       async = opts.async,
+      timeout_ms = 2500,
       filter = function(client)
         if not client or not client:supports_method("textDocument/formatting") then
           return false

@@ -19,3 +19,11 @@ Host pubcomor
   ControlMaster auto
   ControlPersist 4h
   IdentityFile ~/.ssh/hpg_id_rsa
+
+Host jumpcore
+  HostName gnv-pubapps-pa01.shands.ufl.edu
+  User aditya.subramani
+  port 22
+  ControlPath ~/.ssh/cm_-%h:%p
+  ControlMaster auto
+  ControlPersist 8h

@@ -2,19 +2,27 @@
   description = "Linux (and MacOS?) home configuration";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
+    neovim = {
+      url = "github:nix-community/neovim-nightly-overlay";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+    fenix = {
+      url = "github:nix-community/fenix";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
   outputs =
     {
       self,
       nixpkgs,
       nixpkgs-unstable,
-      neovim-nightly-overlay,
+      neovim,
+      fenix,
     }:
     let
-    inherit (nixpkgs) lib;
+      inherit (nixpkgs) lib;
       systems = [
         "aarch64-linux"
         "x86_64-linux"
@@ -22,22 +30,15 @@
         "x86_64-darwin"
       ];
 
-      unstablePkgsFor =
-        system:
-        import nixpkgs-unstable {
-          inherit system;
-          overlays = [
-            neovim-nightly-overlay.overlays.default
-          ];
-        };
-
       forEachSystem =
         fn:
-        lib.genAttrs systems (system: fn nixpkgs.legacyPackages.${system} (unstablePkgsFor system));
+        lib.genAttrs systems (
+          system: fn system nixpkgs.legacyPackages.${system} nixpkgs-unstable.legacyPackages.${system}
+        );
     in
     {
       packages = forEachSystem (
-        stable_pkgs: pkgs:
+        system: stable_pkgs: pkgs:
         let
           common_pkgs = [
             #LSP-esques
@@ -55,14 +56,23 @@
             pkgs.ruff
             pkgs.tsgolint
             pkgs.nixd
+            pkgs.nixfmt
             pkgs.tofu-ls
-            stable_pkgs.oxfmt
-            stable_pkgs.oxlint
+            pkgs.oxfmt
+            pkgs.oxlint
+            pkgs.clang-tools
             # Languages
             pkgs.go
             pkgs.pnpm
             pkgs.nodejs
-            pkgs.rustup
+            (fenix.packages.${system}.stable.withComponents [
+              "cargo"
+              "clippy"
+              "rust-analyzer"
+              "rust-src"
+              "rustc"
+              "rustfmt"
+            ])
             # Tools
             pkgs.sccache
             pkgs.mise
@@ -72,10 +82,10 @@
             pkgs.unzip
             pkgs.pgcli
             pkgs.opencode
+            # neovim.packages.${system}.default
             pkgs.neovim
             pkgs.helix
             pkgs.tree-sitter
-            pkgs.tuicr
             pkgs.gh
             pkgs.bat
             pkgs.bat-extras.core
@@ -97,19 +107,18 @@
             pkgs.podman-compose
             pkgs.postgresql
             pkgs.lazysql
-            pkgs.tuxedo
             pkgs.csvlens
             pkgs.pi-coding-agent
           ];
 
           linux_pkgs = [
-            stable_pkgs.kdiff3
-            stable_pkgs.copyq
-            stable_pkgs.maim
-            stable_pkgs.sshfs
-            stable_pkgs.calibre
-            stable_pkgs.variety
-            stable_pkgs.gammastep
+            pkgs.kdiff3
+            pkgs.copyq
+            pkgs.maim
+            pkgs.sshfs
+            pkgs.calibre
+            pkgs.variety
+            pkgs.gammastep
             pkgs.rclone
             pkgs.legcord
             pkgs.waybar
@@ -118,9 +127,9 @@
           ];
         in
         {
-          default = stable_pkgs.buildEnv {
+          default = pkgs.buildEnv {
             name = "adisuper";
-            paths = common_pkgs ++ (if stable_pkgs.stdenv.isLinux then linux_pkgs else [ ]);
+            paths = common_pkgs ++ (if pkgs.stdenv.hostPlatform.isLinux then linux_pkgs else [ ]);
           };
         }
       );
