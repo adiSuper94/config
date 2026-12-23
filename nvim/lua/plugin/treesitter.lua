@@ -15,7 +15,7 @@ local ts = require("nvim-treesitter")
 ts.setup({
   install_dir = vim.fn.stdpath("data") .. "/site",
 })
-ts.install({ "typescript", "javascript", "sql", "tsx", "rust", "cpp", "go" }):wait(5 * 60 * 1000)
+ts.install({ "typescript", "javascript", "tsx", "sql", "go", "rust", "cpp", "cuda", "make", "nix" }):wait(5 * 60 * 1000)
 
 vim.api.nvim_create_autocmd("FileType", {
   callback = function(args)
